@@ -8,7 +8,7 @@
 ![Logo](https://github.com/textualize/rich/raw/main/imgs/logo.svg)
 
 [English readme](https://github.com/textualize/rich/blob/main/README.md)
- • [简体中文 readme](https://github.com/textualize/rich/blob/main/README.cn.md)
+ • [简体中文](README.zh-CN.md)
  • [正體中文 readme](https://github.com/textualize/rich/blob/main/README.zh-tw.md)
  • [Lengua española readme](https://github.com/textualize/rich/blob/main/README.es.md)
  • [Deutsche readme](https://github.com/textualize/rich/blob/main/README.de.md)
@@ -43,7 +43,7 @@ Rich 还可以与 [Jupyter 笔记本](https://jupyter.org/)一起使用，而无
 
 ## 安装说明
 
-使用`pip`或其他 PyPI 软件包管理器进行安装。
+下面的命令安装 PyPI 上的 Rich 发行版。要使用本分支的进度条续跑修复，请按[中文指南](README.zh-CN.md)安装。
 
 ```sh
 python -m pip install rich
