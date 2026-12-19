@@ -78,7 +78,9 @@ class _TrackThread(Thread):
                 advance(task_id, completed - last_completed)
                 last_completed = completed
 
-        self.progress.update(self.task_id, completed=self.completed, refresh=True)
+        self.progress.update(
+            task_id, advance=self.completed - last_completed, refresh=True
+        )
 
     def __enter__(self) -> "_TrackThread":
         self.start()

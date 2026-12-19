@@ -335,6 +335,30 @@ def test_progress_track() -> None:
     assert result == expected
 
 
+@pytest.mark.parametrize("steps", [0, 2])
+def test_progress_track_resumes(steps: int) -> None:
+    with Progress(console=Console(file=io.StringIO())) as progress:
+        values = list(progress.track(range(steps), total=10, completed=8))
+
+    assert values == list(range(steps))
+    assert progress.tasks[0].completed == 8 + steps
+    assert progress.finished == (steps == 2)
+
+
+def test_interrupted_track_keeps_completed_steps() -> None:
+    def interrupted():
+        yield 1
+        raise InterruptedError
+
+    with Progress(console=Console(file=io.StringIO())) as progress:
+        task_id = progress.add_task("resume", total=10)
+        with pytest.raises(InterruptedError):
+            list(progress.track(interrupted(), task_id=task_id, completed=8))
+
+    assert progress.tasks[task_id].completed == 9
+    assert not progress.finished
+
+
 def test_columns() -> None:
     console = Console(
         file=io.StringIO(),
@@ -460,6 +484,27 @@ def test_track_thread() -> None:
         sleep(0.3)
         assert progress.tasks[task_id].completed >= 1
         track_thread.completed += 1
+
+
+@pytest.mark.parametrize("pending", [0, 1])
+def test_track_thread_only_adds_pending_steps(monkeypatch, pending: int) -> None:
+    with Progress(console=Console(file=io.StringIO()), auto_refresh=False) as progress:
+        task_id = progress.add_task("resume", total=10, completed=8)
+        thread = _TrackThread(progress, task_id, 0.1)
+
+        # Simulate one periodic update followed by the signal to stop.
+        def wait(timeout):
+            if thread.completed == 0:
+                thread.completed = 1
+                return False
+            assert progress.tasks[task_id].completed == 9
+            thread.completed += pending
+            return True
+
+        monkeypatch.setattr(thread.done, "wait", wait)
+        thread.run()
+
+    assert progress.tasks[task_id].completed == 9 + pending
 
 
 def test_reset() -> None:
