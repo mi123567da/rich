@@ -1,14 +1,14 @@
 # Rich 中文指南
 
-Rich 是一个 Python 库，可以在终端中显示彩色文字、表格和进度条。下面用一份 10 页的报表演示如何从第 9 页继续处理。
+Python 脚本从第 9 页继续处理一份 10 页的报表时，Rich 的进度条应该算上之前完成的 8 页。
 
-**这个分支修复了自动刷新时的进度回退。** 假设上次已经处理了 8 页，处理完最后 2 页后，原来的进度条可能只显示本次完成的 20%。现在 `track()` 和 `Progress.track()` 都会保留前 8 页的进度，最后显示 100%。
+`track()` 和 `Progress.track()` 默认开启自动刷新。修复前，最后一次更新可能用本次处理的 2 页覆盖累计页数，进度回退到 **20%**。这个分支在结束时只补上尚未计入的页数，最终显示 **100%**。
 
-[项目首页](README.md) · [更多 Rich 功能的中文介绍](README.cn.md)
+[项目首页](README.md) · [了解 Rich 的彩色文字、表格等终端功能](README.cn.md)
 
 ## 安装含修复的版本
 
-需要 Python 3.10 或更高版本，并带有 `pip` 和 `venv`。`pip install rich` 默认安装 PyPI 上的上游发行版。要使用这里的修复，请下载本分支的源码。
+需要 Python 3.10 或更高版本，以及 `pip` 和 `venv`。`pip install rich` 默认安装上游在 PyPI 发布的版本。要运行本分支的代码，请用下面的源码包安装。
 
 1. [下载源码 ZIP（提交 7c3959c）](https://github.com/mi123567da/rich/archive/7c3959c452ba328f4a435c56f2d853ed3e346e82.zip)，在新文件夹中另存为 `rich.zip`，无需解压。
 2. 在这个文件夹打开 Windows PowerShell，运行下面两条命令。安装依赖时需要联网。
@@ -18,11 +18,13 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -X utf8 -m pip install .\rich.zip
 ```
 
-以下命令直接使用虚拟环境里的 Python，无需激活环境。macOS 和 Linux 上通常用 `python3` 创建虚拟环境，之后将 `.\.venv\Scripts\python.exe` 换成 `.venv/bin/python`，文件名前的 `.\` 换成 `./`。
+示例直接调用虚拟环境里的 Python，无需激活环境。
+
+在 macOS 和 Linux 上，通常用 `python3` 创建虚拟环境。其余命令中的 `.\.venv\Scripts\python.exe` 换成 `.venv/bin/python`，文件名前的 `.\` 换成 `./`。
 
 ## 显示中文进度条
 
-在同一文件夹新建 `进度.py`，按 UTF-8 保存。这里用短暂的等待模拟每一章的处理时间。
+在同一文件夹新建 `进度.py`，按 UTF-8 保存。`sleep(0.3)` 模拟检查报表每个部分所需的时间。
 
 ```python
 from time import sleep
@@ -37,11 +39,11 @@ for chapter in track(["封面", "目录", "正文"], description="检查报表")
 .\.venv\Scripts\python.exe -X utf8 .\进度.py
 ```
 
-终端会显示“检查报表”，处理完第三项后进度达到 `100%`。
+终端会显示“检查报表”。检查完第三项“正文”后，进度达到 `100%`。
 
 ## 从第 9 页继续处理
 
-把下面的代码按 UTF-8 保存为 `续跑.py`。示例用 `done = 8` 代表上次已成功处理的页数。
+把下面的代码以 UTF-8 编码保存为 `续跑.py`。`done = 8` 表示上次已处理完前 8 页。
 
 ```python
 from time import sleep
@@ -75,13 +77,13 @@ print(f"累计完成 {task.completed}/{task.total}")
 累计完成 10/10
 ```
 
-换成自己的任务时，需要同时指定总量、起始进度和剩余输入。
+- `completed=done` 把起始进度设为已完成 8 页，**不会自动跳过这 8 页**。
+- `pages[done:]` 决定本次处理哪些页。这里的切片只取第 9、10 页。
+- `total=len(pages)` 告诉 Rich 整份报表有 10 页。省略它时，Rich 会把切片长度 2 当作总页数。
 
-- `total` 填完整任务的总量，这里是 10。省略它时，Rich 可能只看到剩下的 2 页。
-- `completed` 填已经成功处理的数量，这里是 8。它只设置起始进度，不会跳过输入。
-- `pages[done:]` 只传入剩余的页。把 `done` 改成 0 就从头开始，改成 10 则本次没有新页，累计仍是 `10/10`。
+把 `done` 改成 0 会从头开始，改成 10 则没有新页要处理，累计仍是 `10/10`。
 
-Rich 只负责显示进度。若要关掉程序后再继续，请在每一页处理成功后自行保存已完成的页数。下次运行时把这个数赋给 `done`，并确保报表的页序没有改变。
+Rich 不会保存断点。要支持续跑，可以在每页处理成功后记录已完成的页数。下次运行时把这个数赋给 `done`，并确保报表的页序与上次一致。
 
 ## 常见问题
 
